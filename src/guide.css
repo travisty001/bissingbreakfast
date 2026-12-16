@@ -1,6 +1,6 @@
 .heritage .mast {
-  padding-top: clamp(64px, 11vh, 165px);
-  gap: 16px;
+  padding-top: clamp(40px, 6vh, 80px);
+  gap: 8px;
 }
 .heritage .mast h1 {
   outline: none;
@@ -131,5 +131,97 @@
   }
   .guide .reader .caps {
     letter-spacing: 0.09em;
+  }
+}
+
+/* Frame the original sideways photograph without altering the source print. */
+.heritage .house-print {
+  display: block;
+  position: relative;
+  width: 100%;
+  margin: 14px auto 2px;
+  padding: 5px;
+  background: #fffbee;
+  border: 1px solid #ae8a54;
+  box-shadow: 0 4px 12px #52321622;
+  cursor: zoom-in;
+}
+.heritage .print-window {
+  display: block;
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 1.16;
+  background: #342f2a;
+}
+.heritage .print-window img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 112%;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  filter: grayscale(1) contrast(1.23) brightness(1.09);
+}
+.heritage .print-window:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 16px #1f120d38;
+}
+.heritage .enlarge {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 11px;
+  right: 11px;
+  border-radius: 50%;
+  background: #231c19ba;
+  color: white;
+  width: 28px;
+  height: 28px;
+}
+.heritage .mast .flourish {
+  margin: 6px auto;
+}
+.heritage .print-dialog {
+  width: min(92vw, 96vh, 1080px);
+  max-height: 96dvh;
+  margin: auto;
+  padding: 8px;
+  background: var(--paper);
+  color: var(--wine);
+}
+.heritage .print-dialog::backdrop {
+  background: #1b1015df;
+}
+.heritage .print-dialog > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font:
+    18px House,
+    serif;
+  padding-inline: 8px;
+}
+.heritage .print-dialog button {
+  flex: none;
+  min-width: 64px;
+}
+@media (max-width: 800px) {
+  .heritage .house-print {
+    width: min(94%, 330px);
+    margin-top: 12px;
+    padding: 3px;
+  }
+  .heritage:not(.guide) .house-print {
+    width: min(65%, 210px);
+  }
+  .heritage .compact .house-print {
+    display: none;
+  }
+  .heritage .print-dialog > div {
+    font-size: 15px;
   }
 }

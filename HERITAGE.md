@@ -36,7 +36,7 @@ The confirmation forecast uses the [National Weather Service grid](https://api.w
 - [History of Our Home](https://bissinghouse.com/the-bissing-house) identifies the 1909 builder, Basgall tenure and furnishings, Tea Rose Inn and The Inn at 117. [The inn](https://bissinghouse.com/) describes its porch, downtown setting and breakfast.
 - [Justus Bissing, Jr. Historic District, National Register nomination](https://npgallery.nps.gov/NRHP/GetAsset/NRHP/03001495_text#page=10), section 8, records clock lore, the dulcette and the electric light plant. The nomination describes a separate 1920 residence. The menu makes no National Register claim for the inn and no claim about the location of a surviving clock.
 - [Alex E. Bissing in A Standard History of Kansas and Kansans](https://usgenwebsites.org/KSGenWeb/archives/1919ks/b/bissinae.html), 1919, p. 2213, covers Catherine, the brothers, retail and civic life. Accounts differ on migration year, so none is assigned.
-- The house heading is typeset pending a verified period photograph of 117 West 13th. The china and food illustrations are new AI-generated artwork. Suite thumbnails come from the existing room photos. Local EB Garamond and DM Sans fonts are distributed with their OFL notices in `public/heritage`.
+- The cover uses the supplied framed photograph (4267.jpg). CSS rotates, crops and adjusts the displayed print. The JPEG is unmodified and the date is unknown. The china and food illustrations are new AI-generated artwork. Suite thumbnails come from the existing room photos. Local EB Garamond and DM Sans fonts are distributed with their OFL notices in `public/heritage`.
 
 
 ## Basgall edition

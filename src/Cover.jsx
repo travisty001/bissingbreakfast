@@ -20,17 +20,71 @@ function Flourish() {
     </svg>
   );
 }
+function HousePrint() {
+  const viewer = React.useRef(null);
+  const photo = (
+    <span className="print-window">
+      <img
+        src="/heritage/west-13th.jpg"
+        width="1536"
+        height="1536"
+        alt="Bissing House from across the street, with trees framing the porch and front steps"
+      />
+    </span>
+  );
+  return (
+    <>
+      <button
+        className="house-print"
+        aria-label="Enlarge historic photograph of Bissing House"
+        aria-haspopup="dialog"
+        onClick={() => viewer.current.showModal()}
+      >
+        {photo}
+        <span className="enlarge" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <circle cx="10" cy="10" r="7" />
+            <path d="M15 15l7 7M6 10h8M10 6v8" />
+          </svg>
+        </span>
+      </button>
+      <dialog
+        className="print-dialog"
+        ref={viewer}
+        aria-label="Bissing House photograph"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) viewer.current.close();
+        }}
+      >
+        {photo}
+        <div>
+          <span>117 West 13th · Hays, Kansas</span>
+          <button className="link" onClick={() => viewer.current.close()}>
+            Close ×
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}
 export function Cover({ guide = false, compact = false, onGuide }) {
   return (
     <header className={"cover mast" + (compact ? " compact" : "")}>
       <p className="caps">
         Hays, Kansas <span>✦</span> 117 West 13th
       </p>
-      <Flourish />
       <h1 tabIndex="-1">
         {guide ? "Welcome" : "Breakfast"}
         <em>{guide ? "to" : "at"} Bissing House</em>
       </h1>
+      <HousePrint />
       <Flourish />
       {guide ? (
         <p className="salutation">
