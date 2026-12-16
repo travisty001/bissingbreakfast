@@ -67,11 +67,55 @@ const assert = require("node:assert/strict");
       await fit();
     }
     await page.setViewportSize({ width: 320, height: 780 });
-    await page.getByText("Tea Rose Suite", { exact: true }).click();
+    for (const route of [
+      "/",
+      "/?room=unknown",
+      "/Basgall?room=Bissing",
+      "/?room=Bissing&room=TeaRose",
+      "/Bissing/Basgall",
+    ]) {
+      await page.goto(origin + route);
+      await visible("Scan your room");
+      assert.equal(
+        await page
+          .locator("main a, main button, main select, main input")
+          .count(),
+        0,
+      );
+    }
+    await page.goto(origin + "/TeaRose");
+    await visible("Your table");
+    assert.equal(await page.getByText("Change suite").count(), 0);
+    assert.equal(await page.locator('a[href*="room="]').count(), 0);
     await visible("Your table");
     await click("House stories");
     await visible("An inn remembered");
     await click(/Next story/);
+    await visible("Keeping time");
+    const titles = new Set();
+    let editionCount = 0;
+    for (let i = 0; i < 19; i++) {
+      const title = await page.locator("#storyTitle").innerText();
+      titles.add(title);
+      const source = await page.locator("dialog .source").getAttribute("href");
+      assert.ok(source.startsWith("https://"));
+      if (
+        /Basgall edition/i.test(
+          await page.locator("dialog .caps").textContent(),
+        )
+      ) {
+        editionCount++;
+        assert.match(source, /basgaljb|The_Marian|H.C.C._Journal/);
+      }
+      assert.ok(
+        await page
+          .locator("dialog")
+          .evaluate((d) => d.scrollWidth <= d.clientWidth),
+      );
+      await click(/Next story/);
+    }
+    assert.equal(titles.size, 19);
+    assert.equal(editionCount, 12);
     await visible("Keeping time");
     await page.keyboard.press("Escape");
     await page.goto(origin + "/Basgall");

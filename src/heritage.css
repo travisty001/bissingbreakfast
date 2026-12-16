@@ -177,7 +177,7 @@
 }
 .heritage .story-link,
 .heritage .link,
-.heritage a:not(nav a) {
+.heritage a {
   color: var(--wine);
   font-weight: 650;
   font-size: 14px;
@@ -189,43 +189,15 @@
   align-items: center;
   gap: 9px;
 }
-.heritage .picker {
+.heritage .room-help {
   align-self: center;
 }
-.heritage .picker h2 {
+.heritage .room-help h2 {
   margin: 16px 0 10px;
 }
 .heritage main p {
   color: var(--muted);
   text-wrap: pretty;
-}
-.heritage nav {
-  margin: 28px 0;
-  display: grid;
-  gap: 14px;
-}
-.heritage nav a {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 9px 18px 9px 9px;
-  color: var(--wine);
-  font:
-    500 26px/1.15 House,
-    Georgia,
-    serif;
-  background: #fffdf8;
-}
-.heritage nav img {
-  border-radius: 3px;
-  object-fit: cover;
-  height: 70px;
-}
-.heritage nav span:last-child {
-  margin-left: auto;
-  font: 24px Arial;
 }
 .heritage .hours,
 .heritage .hint,
@@ -251,9 +223,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-.heritage .roomline a {
-  padding: 10px 0;
 }
 .heritage ol {
   margin: 8px 0 26px;
@@ -474,7 +443,7 @@
   margin-top: 15px;
 }
 @media (hover: hover) {
-  .heritage :is([aria-pressed="false"], nav a):hover {
+  .heritage [aria-pressed="false"]:hover {
     background: #faefd9;
     border-color: #906232;
   }
@@ -569,24 +538,11 @@
   .heritage main {
     padding: 10px clamp(20px, 6vw, 36px) 28px;
   }
-  .heritage .picker {
+  .heritage .room-help {
     padding-top: 24px;
   }
-  .heritage .picker h2 {
+  .heritage .room-help h2 {
     margin: 6px 0;
-  }
-  .heritage nav {
-    margin: 20px 0;
-    gap: 10px;
-  }
-  .heritage nav a {
-    font-size: 23px;
-    gap: 12px;
-    padding: 7px 12px 7px 7px;
-  }
-  .heritage nav img {
-    width: 26%;
-    height: 60px;
   }
   .heritage ol {
     margin: 3px 0 14px;
@@ -641,9 +597,6 @@
   }
   .heritage .choices button {
     padding-inline: 16px;
-  }
-  .heritage nav a {
-    font-size: 21px;
   }
   .heritage .caps {
     letter-spacing: 0.1em;

@@ -81,10 +81,16 @@ export const rooms = [
   },
 ];
 export function currentRoom(url) {
-  const part =
-    url.searchParams.get("room") ||
-    url.pathname.split("/").filter(Boolean).pop() ||
-    "";
+  const query = url.searchParams.getAll("room");
+  const path = url.pathname.split("/").filter(Boolean);
+  if (query.length > 1 || path.length > 1) return;
+  const fromPath = path.length ? resolveRoom(path[0]) : undefined;
+  if (!query.length) return fromPath;
+  const fromQuery = resolveRoom(query[0]);
+  if (path.length && fromPath !== fromQuery) return;
+  return fromQuery;
+}
+function resolveRoom(part) {
   const normalized = part
     .toLowerCase()
     .replace(/(%20|[ _-])/g, "")
