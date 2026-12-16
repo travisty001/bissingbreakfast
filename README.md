@@ -1,5 +1,7 @@
 # BissingHouse · Breakfast ordering
 
+[Heritage guest menu, historical sources, testing and hosting release](HERITAGE.md)
+
 [Guest menu](https://bhbreakfastmenu.web.app/) · [Systems dashboard repository](https://github.com/travisty001/bissing-systems-dashboard)
 
 The guest menu collects breakfast selections and serving times. The kitchen dashboard organizes incoming orders. The React interface lives in `src/`. Firebase configuration lives in `firebase.json` and backend functions live in `functions/`.

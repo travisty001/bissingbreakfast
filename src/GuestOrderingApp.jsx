@@ -1,902 +1,849 @@
-import "./victorian-menu.css";
 import React, { useState, useEffect, useRef } from "react";
 import {
-  getOrderingWindow,
-  ORDERING_CLOSED_MESSAGE,
-} from "../functions/ordering-window.mjs";
+  TIME_SLOTS,
+  rooms,
+  currentRoom,
+  createEmptyPlate,
+  eggStyles,
+  griddleToppings,
+  sideOptions,
+  bevOptions,
+  makeOrder,
+  readOrder,
+  formatGriddleMain,
+} from "./breakfast.mjs";
+import { useService, API } from "./useService";
+import { ORDERING_CLOSED_MESSAGE } from "../functions/ordering-window.mjs";
+import "./heritage.css";
 
-const TIME_SLOTS = [
-  "08:30 AM",
-  "08:45 AM",
-  "09:00 AM",
-  "09:15 AM",
-  "09:30 AM",
-  "09:45 AM",
-  "10:00 AM",
-  "10:15 AM",
-  "10:30 AM",
-  "Continental",
+const stories = [
+  ...rooms,
+  {
+    chapter: "Keeping time in Hays",
+    story:
+      "Hays lore tells of an “Apostle” clock carved and inlaid by Justus Bissing Jr. He had a hand in the town’s first electric light plant, too.",
+  },
+  {
+    chapter: "Music in the workshop",
+    story:
+      "For a time, the carpenter who built this house made a musical instrument called the dulcette. The inventor was his younger brother, Petrovitch.",
+  },
+  {
+    chapter: "From Catherine to Catherine",
+    story:
+      "The Bissings came to Ellis County from Catherine, Russia. Settlers from that region carried the name to Catherine, Kansas, just outside Hays.",
+  },
+  {
+    chapter: "A shop on Main Street",
+    story:
+      "Justus’s brother Alex worked in a store from the age of fourteen. In 1900 he bought a small stock of goods and went on to run a store on North Main Street and serve as mayor of Hays.",
+  },
 ];
-
-const createEmptyPlate = (num) => ({
-  plateNumber: num,
-  plateType: "", // 'Egg' | 'Griddle'
-  eggStyle: "Scrambled",
-  griddleType: "Crepes",
-  griddleFlavor: "No Hazelnut Spread",
-  griddleToppings: [],
-  sides: [],
-  beverages: [],
-  notes: "",
-});
-
-function formatGriddleMain({ griddleType, griddleFlavor, griddleToppings }) {
-  const spread = griddleFlavor === "Hazelnut Spread" ? "Hazelnut Spread " : "";
-  if (griddleToppings.length) {
-    return spread + griddleType + " with " + griddleToppings.join(" & ");
-  }
-  return (spread || "Plain ") + griddleType;
+function Flourish() {
+  return (
+    <svg
+      className="flourish"
+      aria-hidden="true"
+      viewBox="0 0 220 30"
+      fill="none"
+      stroke="currentColor"
+    >
+      {[1, -1].map((k) => (
+        <g key={k} transform={"translate(110 15) scale(" + k + " 1)"}>
+          <path d="M7 0C28 -26 51 14 64 -2C70 -11 54 -9 60 -3M11 0C36 23 53 -7 38 -4C31 -2 40 6 43 0M51 0Q68 6 102 0M9 0Q26 -9 27 1T18 2" />
+          <path
+            fill="currentColor"
+            d="M0 -10Q2 -4 6 0Q2 4 0 10M69 0l9 -2 29 2 -29 2Z"
+          />
+        </g>
+      ))}
+    </svg>
+  );
 }
-
+function Stories({ first }) {
+  const dialog = useRef(null);
+  const [index, setIndex] = useState(first);
+  return (
+    <>
+      <button
+        className="story-link"
+        onClick={() => {
+          setIndex(first);
+          dialog.current.showModal();
+        }}
+      >
+        <svg
+          width="21"
+          height="20"
+          viewBox="0 0 24 22"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          aria-hidden="true"
+        >
+          <path d="M12 5Q8 2 2 3V18Q7 17 12 20Q17 17 22 18V3Q16 2 12 5V20" />
+        </svg>
+        House stories
+      </button>
+      <dialog ref={dialog} aria-labelledby="storyTitle">
+        <button
+          className="close"
+          aria-label="Close stories"
+          onClick={() => dialog.current.close()}
+        >
+          ×
+        </button>
+        <p className="caps">
+          The house archive · {index + 1} of {stories.length}
+        </p>
+        <Flourish />
+        <section aria-live="polite">
+          <h2 id="storyTitle">{stories[index].chapter}</h2>
+          <p>{stories[index].story}</p>
+        </section>
+        <div className="actions">
+          <button
+            className="link"
+            onClick={() =>
+              setIndex((index + stories.length - 1) % stories.length)
+            }
+          >
+            ← Previous
+          </button>
+          <button
+            className="link"
+            onClick={() => setIndex((index + 1) % stories.length)}
+          >
+            Next story →
+          </button>
+        </div>
+        <a
+          className="source"
+          href={
+            index < 3
+              ? "https://bissinghouse.com/the-bissing-house"
+              : index < 5
+                ? "https://npgallery.nps.gov/NRHP/GetAsset/NRHP/03001495_text#page=10"
+                : "https://usgenwebsites.org/KSGenWeb/archives/1919ks/b/bissinae.html"
+          }
+          target="_blank"
+          rel="noreferrer"
+        >
+          {index < 3
+            ? "History of Our Home"
+            : index < 5
+              ? "National Register · Justus Bissing, Jr. Historic District"
+              : "A Standard History of Kansas and Kansans, 1919"}{" "}
+          ↗
+        </a>
+      </dialog>
+    </>
+  );
+}
+function Cover({ room, compact }) {
+  const story = room || {
+    chapter: "A home on West 13th",
+    story:
+      "In 1909, carpenter Justus Bissing Jr. built the house where you’re staying. Tomorrow morning, we’ll set a place for you in the dining room.",
+  };
+  return (
+    <header className={"cover" + (compact ? " compact" : "")}>
+      <p className="caps">
+        Hays, Kansas <span>✦</span> 1909
+      </p>
+      <h1>
+        Breakfast <em>at Bissing House</em>
+      </h1>
+      <img
+        width="1024"
+        height="683"
+        className="watercolor"
+        src="/heritage/house.webp"
+        alt="Watercolor of Bissing House and its wraparound porch"
+      />
+      <Flourish />
+      <div className="anecdote">
+        <h2>{story.chapter}</h2>
+        <p>{story.story}</p>
+      </div>
+      <Stories first={room ? room.id - 1 : 3} />
+    </header>
+  );
+}
+const shortTime = (t) => t.replace(/^0/, "");
+const dateLabel = (d) =>
+  new Date(d + "T12:00:00Z").toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+function Options({ title, list, value, change, multiple = false }) {
+  return (
+    <fieldset>
+      <legend>
+        {title}
+        {multiple && <small>Optional</small>}
+      </legend>
+      <div className="choices">
+        {list.map((v) => (
+          <button
+            key={v}
+            aria-pressed={multiple ? value.includes(v) : value === v}
+            onClick={() => change(v)}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+const suggestions = {
+  Bissing: {
+    name: "The Carpenter’s Plate",
+    description: "Scrambled eggs, bacon, whole wheat toast and coffee",
+    plate: {
+      plateType: "Egg",
+      sides: ["Bacon", "Whole Wheat Toast"],
+      beverages: ["Coffee"],
+    },
+  },
+  Basgall: {
+    name: "The Basgall Stack",
+    description: "Banana pancakes, bacon and orange juice",
+    plate: {
+      plateType: "Griddle",
+      griddleType: "Pancakes",
+      griddleToppings: ["Banana"],
+      sides: ["Bacon"],
+      beverages: ["Orange Juice"],
+    },
+  },
+  TeaRose: {
+    name: "Tea Rose Crêpes",
+    description: "Crêpes with strawberries and black tea",
+    plate: {
+      plateType: "Griddle",
+      griddleToppings: ["Strawberries"],
+      beverages: ["Black Tea"],
+    },
+  },
+};
+function Plate({ p, update, copy, room }) {
+  const suggestion = suggestions[room.slug];
+  function chooseSuggestion() {
+    update({
+      ...createEmptyPlate(p.plateNumber),
+      ...suggestion.plate,
+      notes: p.notes,
+    });
+  }
+  const toggle = (key, v) => {
+    const values = p[key].filter(
+      (x) => !(x !== v && v.endsWith(" Toast") && x.endsWith(" Toast")),
+    );
+    update({
+      [key]: values.includes(v)
+        ? values.filter((x) => x !== v)
+        : [...values, v],
+    });
+  };
+  return (
+    <>
+      {copy && (
+        <button className="link" onClick={copy}>
+          Copy guest 1’s choices (except notes)
+        </button>
+      )}
+      {!copy && (
+        <details className="suggestion">
+          <summary>House suggestion · {suggestion.name}</summary>
+          <p>{suggestion.description}.</p>
+          <button
+            className="link"
+            onClick={(e) => {
+              chooseSuggestion();
+              e.currentTarget.closest("details").open = false;
+            }}
+          >
+            Use these choices for my plate
+          </button>
+          <p>Replaces food and drinks. You can change each choice below.</p>
+        </details>
+      )}
+      <fieldset>
+        <legend>Choose a main</legend>
+        <div className="mains">
+          {["Eggs", "Crepes", "Pancakes", "French Toast"].map((dish, i) => (
+            <button
+              key={dish}
+              aria-pressed={
+                i === 0
+                  ? p.plateType === "Egg"
+                  : p.plateType === "Griddle" && p.griddleType === dish
+              }
+              onClick={() =>
+                update(
+                  i === 0
+                    ? { plateType: "Egg" }
+                    : { plateType: "Griddle", griddleType: dish },
+                )
+              }
+            >
+              <span aria-hidden="true" className={"dish d" + i} />
+              {dish === "Crepes" ? "Crêpes" : dish}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {p.plateType === "Egg" && (
+        <Options
+          title="How would you like your eggs?"
+          list={eggStyles}
+          value={p.eggStyle}
+          change={(eggStyle) => update({ eggStyle })}
+        />
+      )}
+      {p.plateType === "Griddle" && (
+        <Options
+          title="Toppings"
+          list={[...griddleToppings, "Hazelnut Spread"]}
+          multiple
+          value={[...p.griddleToppings, p.griddleFlavor]}
+          change={(v) =>
+            v === "Hazelnut Spread"
+              ? update({
+                  griddleFlavor:
+                    p.griddleFlavor === v ? "No Hazelnut Spread" : v,
+                })
+              : toggle("griddleToppings", v)
+          }
+        />
+      )}
+      <Options
+        title="Sides"
+        multiple
+        list={sideOptions}
+        value={p.sides}
+        change={(v) => toggle("sides", v)}
+      />
+      <Options
+        title="Drinks"
+        multiple
+        list={bevOptions}
+        value={p.beverages}
+        change={(v) => toggle("beverages", v)}
+      />
+      <label>
+        Dietary notes or requests <small>Optional</small>
+        <textarea
+          rows="2"
+          placeholder="Anything we should know?"
+          value={p.notes}
+          onChange={(e) => update({ notes: e.target.value })}
+        />
+      </label>
+    </>
+  );
+}
+function Forecast({ date }) {
+  const [forecast, set] = useState("Checking the forecast…");
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      set("Forecast disabled in preview");
+      return;
+    }
+    let active = true;
+    // NWS point 38.873,-99.329 (downtown Hays). Match the service day, even across DST.
+    fetch("https://api.weather.gov/gridpoints/DDC/102,88/forecast", {
+      signal: AbortSignal.timeout(9000),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        const day = data.properties.periods.find(
+          (p) => p.isDaytime && p.startTime.startsWith(date),
+        );
+        if (!day) throw Error("No daytime forecast");
+        if (active)
+          set(
+            day.shortForecast +
+              " · High " +
+              day.temperature +
+              "°" +
+              day.temperatureUnit,
+          );
+      })
+      .catch(() => {
+        if (active) set("Forecast unavailable");
+      });
+    return () => {
+      active = false;
+    };
+  }, [date]);
+  return (
+    <aside className="forecast">
+      <strong>Tomorrow in Hays</strong>
+      <p>{forecast}</p>
+      <a
+        href="https://forecast.weather.gov/MapClick.php?lat=38.873&lon=-99.329"
+        target="_blank"
+        rel="noreferrer"
+      >
+        National Weather Service ↗
+      </a>{" "}
+      ·{" "}
+      <a href="https://www.visithays.com/" target="_blank" rel="noreferrer">
+        Explore Hays ↗
+      </a>
+    </aside>
+  );
+}
+const continentalInfo =
+  "Help yourself in the dining room before 8 AM. Chilled items are in the dining room fridge.";
 export default function GuestOrderingApp() {
-  const [reviewing, setReviewing] = useState(false);
-  const [formError, setFormError] = useState("");
-  const [timeIndex, setTimeIndex] = useState(0);
-  const [guestCount, setGuestCount] = useState(1);
-  const [guestCountChosen, setGuestCountChosen] = useState(false);
-  const [plates, setPlates] = useState([
+  const service = useService();
+  const room = currentRoom(new URL(location.href));
+  return (
+    <div className="heritage">
+      <div className="book">
+        {!room ? (
+          <>
+            <Cover />
+            <main className="picker">
+              <p className="caps">Welcome to our table</p>
+              <h2>Choose your suite</h2>
+              <p>
+                We’ll send your breakfast choices to the kitchen under your
+                suite’s name.
+              </p>
+              <nav aria-label="Suites">
+                {rooms.map((r) => (
+                  <a key={r.id} href={"/?room=" + r.slug}>
+                    <img
+                      src={"/heritage/" + r.slug.toLowerCase() + ".webp"}
+                      alt=""
+                      width="90"
+                      height="68"
+                    />
+                    <span>{r.name} Suite</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                ))}
+              </nav>
+              <p className="hours">
+                Order from 3 to 11 PM, Hays time, for the following morning.
+              </p>
+            </main>
+          </>
+        ) : (
+          <Order
+            key={room.id + "-" + service.date}
+            room={room}
+            service={service}
+          />
+        )}
+      </div>
+      <footer>
+        117 West 13th Street <span>✦</span> Hays, Kansas
+      </footer>
+    </div>
+  );
+}
+function Order({ room, service }) {
+  const { ordering, date, orderingUnavailable, refresh, close } = service;
+  const [stage, setStage] = useState("table");
+  const [plates, setPlates] = useState(() => [
     createEmptyPlate(1),
     createEmptyPlate(2),
   ]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedOrder, setSubmittedOrder] = useState(null);
-
-  const activeServiceDate = useRef(null);
-  const serverClock = useRef(null);
-  const [ordering, setOrdering] = useState(null);
-  const [orderingUnavailable, setOrderingUnavailable] = useState(false);
-  // Start closed until server time is known; keep open tabs in sync across the cutoff.
-  useEffect(() => {
-    let alive = true;
-
-    const tick = () => {
-      const clock = serverClock.current;
-      if (alive && clock)
-        setOrdering(
-          getOrderingWindow(
-            new Date(clock.time + performance.now() - clock.at),
-            clock.overrideUntil,
-          ),
-        );
-    };
-    const sync = async () => {
-      try {
-        const response = await fetch(
-          "https://api-peaufx4prq-uc.a.run.app/api/ordering-window",
-          { cache: "no-store" },
-        );
-        if (!response.ok) throw new Error("Ordering status unavailable");
-        const status = await response.json();
-        const time = Date.parse(status.serverNow);
-        if (!Number.isFinite(time) || typeof status.open !== "boolean")
-          throw new Error("Invalid ordering status");
-        if (!alive) return;
-        serverClock.current = { time, at: performance.now(), overrideUntil: status.overrideUntil };
-        setOrderingUnavailable(false);
-        tick();
-      } catch {
-        if (alive) {
-          serverClock.current = null;
-          setOrdering(null);
-          setOrderingUnavailable(true);
-        }
-      }
-    };
-    sync();
-    const ticker = setInterval(tick, 1000);
-    const refresh = setInterval(sync, 10000);
-    const onVisible = () => {
-      if (!document.hidden) {
-        tick();
-        sync();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      alive = false;
-      clearInterval(ticker);
-      clearInterval(refresh);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, []);
-
-  // --- LIVE DAYTIME TRAVELER FORECAST STATE ---
-  const [weather, setWeather] = useState({
-    locationName: "",
-    tempMax: null,
-    desc: "Connecting to live weather service...",
-    icon: "⏳",
-    rainChance: null,
-    windMax: null,
-    uvIndex: null,
-    morningTemp: null,
-    morningDesc: "",
-    noonTemp: null,
-    noonDesc: "",
-    afternoonTemp: null,
-    afternoonDesc: "",
-    fetchTime: null,
-    isError: false,
-  });
-
-  const eggStyles = [
-    "Scrambled",
-    "Over Easy",
-    "Over Medium",
-    "Over Hard",
-    "Poached",
-    "Hard Boiled",
-  ];
-  const griddleTypes = ["Crepes", "French Toast", "Pancakes"];
-  const griddleFlavors = ["No Hazelnut Spread", "Hazelnut Spread"];
-  const griddleToppings = ["Strawberries", "Banana"];
-  const sideOptions = [
-    "Bacon",
-    "Hashbrowns",
-    "Whole Wheat Toast",
-    "White Toast",
-  ];
-  const bevOptions = ["Coffee", "Orange Juice", "Black Tea", "Green Tea"];
-
-  // --- SUITE ROUTING & BACKGROUNDS ---
-  const searchParams = new URLSearchParams(window.location.search);
-  const urlRoom = searchParams.get("room");
-  const rawPath = window.location.pathname.split("/").pop();
-  const lowerRoom = (urlRoom || rawPath || "").toLowerCase();
-
-  const isRoomSpecified =
-    lowerRoom.includes("tea") ||
-    lowerRoom.includes("basgall") ||
-    lowerRoom.includes("bissing");
-
-  let roomName = "Bissing";
-  let displayRoomName = "BISSING SUITE";
-
-  if (lowerRoom.includes("tea")) {
-    roomName = "TeaRose";
-    displayRoomName = "TEA ROSE SUITE";
-  } else if (lowerRoom.includes("basgall")) {
-    roomName = "Basgall";
-    displayRoomName = "BASGALL SUITE";
+  const [count, setCount] = useState(1);
+  const [time, setTime] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [existing, setExisting] = useState(false);
+  const [lookup, setLookup] = useState("loading");
+  const [retry, setRetry] = useState(0);
+  const heading = useRef(null);
+  const firstOpen = useRef(false);
+  const key =
+    (import.meta.env.DEV ? "preview-" : "") +
+    "bissing-order-" +
+    room.id +
+    "-" +
+    date;
+  const continental = time === "Continental";
+  const confirmed = stage === "done";
+  const open = ordering?.open;
+  const ready = lookup === "ready";
+  const index = stage === "second" ? 1 : 0;
+  const step = stage === "table" ? 0 : stage === "review" ? 2 : 1;
+  const active = plates.slice(0, count);
+  function go(next) {
+    setStage(next);
+    setError("");
+    requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    });
   }
-
-  const requestedTime = TIME_SLOTS[timeIndex];
-  const isContinental = requestedTime === "Continental";
-
-  const [existingOrderId, setExistingOrderId] = useState(null);
-  const [orderLookupDone, setOrderLookupDone] = useState(false);
-
   useEffect(() => {
-    if (!ordering?.open || activeServiceDate.current === ordering.serviceDate)
-      return;
-    activeServiceDate.current = ordering.serviceDate;
-    setReviewing(false);
-    setSubmittedOrder(null);
-    setExistingOrderId(null);
-    setGuestCountChosen(false);
-    setGuestCount(1);
-    setTimeIndex(0);
-    setPlates([createEmptyPlate(1), createEmptyPlate(2)]);
-  }, [ordering?.open, ordering?.serviceDate]);
-
-  // Rehydrate the room's order for tomorrow so changes do not create duplicate cards.
-  useEffect(() => {
-    if (!isRoomSpecified || !ordering?.open) return;
-    const date = ordering.serviceDate;
-    const roomId = { Bissing: 1, Basgall: 2, TeaRose: 3 }[roomName];
-    let alive = true;
-    const storageKey = `bissing-order-${roomId}-${date}`;
-    const savedId = window.localStorage.getItem(storageKey);
-    if (!savedId) {
-      setOrderLookupDone(true);
+    if (!date || !open || ready) return;
+    let id;
+    try {
+      id = localStorage.getItem(key);
+    } catch {
+      /* Private browsing may block storage. */
+    }
+    if (!id) {
+      setLookup("ready");
       return;
     }
+    let live = true;
     fetch(
-      `https://api-peaufx4prq-uc.a.run.app/api/orders/current?room_id=${roomId}&service_date=${date}&order_id=${encodeURIComponent(savedId)}`,
+      API +
+        "/orders/current?room_id=" +
+        room.id +
+        "&service_date=" +
+        date +
+        "&order_id=" +
+        encodeURIComponent(id),
+      { cache: "no-store", signal: AbortSignal.timeout(8000) },
     )
       .then((r) => {
-        if (!r.ok) throw new Error("Lookup failed");
+        if (!r.ok) throw Error();
         return r.json();
       })
-      .then((data) => {
-        if (!alive || !data.order) return;
-        const order = data.order;
-        setExistingOrderId(order.order_id);
-        const idx = TIME_SLOTS.indexOf(order.requested_time);
-        if (idx >= 0) setTimeIndex(idx);
-        if (idx === TIME_SLOTS.indexOf("Continental")) return;
-        const saved = (order.items || []).slice(0, 2).map((item, i) => {
-          const raw = item.item_name || "";
-          const main = raw.split(" - Sides: ")[0];
-          const eggMatch = main.match(/^Egg Breakfast \((.*?)\)/i);
-          const isGriddle = !eggMatch;
-          const griddleType =
-            ["Crepes", "French Toast", "Pancakes"].find((t) =>
-              main.includes(t),
-            ) || "Crepes";
-          const sides = (raw.match(/Sides: (.*?) \| Drinks:/)?.[1] || "")
-            .split(", ")
-            .filter((x) => x && x !== "No sides");
-          const beverages = (
-            raw.match(/Drinks: (.*?)(?: \[Special Request:|$)/)?.[1] || ""
-          )
-            .split(", ")
-            .filter((x) => x && x !== "No beverages");
-          return {
-            ...createEmptyPlate(i + 1),
-            plateType: isGriddle ? "Griddle" : "Egg",
-            eggStyle: eggMatch?.[1] || "Scrambled",
-            griddleType,
-            griddleFlavor: main.startsWith("Hazelnut Spread")
-              ? "Hazelnut Spread"
-              : "No Hazelnut Spread",
-            griddleToppings: ["Strawberries", "Banana"].filter(
-              (t) =>
-                main.includes(` with `) &&
-                main.split(" with ")[1].split(" & ").includes(t),
-            ),
-            sides,
-            beverages,
-            notes: raw.match(/\[Special Request: (.*?)\]/)?.[1] || "",
-          };
-        });
-        if (saved.length) {
-          setPlates([
-            ...saved,
-            ...[1, 2].slice(saved.length).map((i) => createEmptyPlate(i + 1)),
-          ]);
+      .then(({ order }) => {
+        if (!live) return;
+        if (order) {
+          const restored = readOrder(order);
+          setExisting(true);
+          setCount(restored.count);
+          setPlates(restored.plates);
+          setTime(restored.time);
+          setStage("done");
         }
+        setLookup("ready");
       })
-      .catch((err) => console.warn("Existing-order lookup unavailable:", err))
-      .finally(() => {
-        if (alive) setOrderLookupDone(true);
+      .catch(() => {
+        if (live) setLookup("failed");
       });
     return () => {
-      alive = false;
+      live = false;
     };
-  }, [roomName, isRoomSpecified, ordering?.open, ordering?.serviceDate]);
-
-  // --- FETCH REAL NEXT-DAY FORECAST ---
+  }, [date, key, room.id, open, ready, retry]);
   useEffect(() => {
-    if (submittedOrder) {
-      const API_KEY = "e0ed10ab10774f0cb51224830261704";
-      const WEATHER_URL = `https://api.weatherapi.com/v1/forecast.json?key=${API_KEY}&q=67601&days=2&aqi=no&alerts=no`;
-
-      fetch(WEATHER_URL)
-        .then(async (res) => {
-          if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
-          return res.json();
-        })
-        .then((data) => {
-          if (data.forecast?.forecastday?.[1]) {
-            const tomorrowDay = data.forecast.forecastday[1].day;
-            const hours = data.forecast.forecastday[1].hour || [];
-            const conditionText = tomorrowDay.condition.text.toLowerCase();
-
-            let weatherIcon = "🌤️";
-            if (
-              conditionText.includes("sun") ||
-              conditionText.includes("clear")
-            )
-              weatherIcon = "☀️";
-            if (
-              conditionText.includes("cloud") ||
-              conditionText.includes("overcast")
-            )
-              weatherIcon = "☁️";
-            if (
-              conditionText.includes("rain") ||
-              conditionText.includes("drizzle")
-            )
-              weatherIcon = "🌧️";
-            if (conditionText.includes("snow") || conditionText.includes("ice"))
-              weatherIcon = "❄️";
-            if (conditionText.includes("thunder")) weatherIcon = "⛈️";
-
-            const morning = hours[9] || hours[8];
-            const noon = hours[12];
-            const afternoon = hours[15] || hours[16];
-            const timestamp = new Date().toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            });
-
-            setWeather({
-              locationName: data.location.name || "Hays, KS",
-              tempMax: Math.round(tomorrowDay.maxtemp_f),
-              desc: tomorrowDay.condition.text,
-              icon: weatherIcon,
-              rainChance: tomorrowDay.daily_chance_of_rain || 0,
-              windMax: Math.round(tomorrowDay.maxwind_mph),
-              uvIndex: tomorrowDay.uv,
-              morningTemp: morning ? Math.round(morning.temp_f) : null,
-              morningDesc: morning ? morning.condition.text : "",
-              noonTemp: noon ? Math.round(noon.temp_f) : null,
-              noonDesc: noon ? noon.condition.text : "",
-              afternoonTemp: afternoon ? Math.round(afternoon.temp_f) : null,
-              afternoonDesc: afternoon ? afternoon.condition.text : "",
-              fetchTime: timestamp,
-              isError: false,
-            });
-          }
-        })
-        .catch((err) => {
-          setWeather((prev) => ({
-            ...prev,
-            locationName: "Hays, KS",
-            desc: `Live Forecast Unavailable (${err.message})`,
-            icon: "⚠️",
-            isError: true,
-          }));
-        });
-    }
-  }, [submittedOrder]);
-
-  const updatePlate = (index, updater) => {
+    if (open) firstOpen.current = true;
+    else if (firstOpen.current && !confirmed) window.scrollTo(0, 0);
+  }, [open, confirmed]);
+  function update(changes) {
+    setError("");
     setPlates((prev) =>
-      prev.map((plate, i) => (i === index ? updater(plate) : plate)),
+      prev.map((p, i) => (i === index ? { ...p, ...changes } : p)),
     );
-  };
-
-  const togglePlateArrayItem = (index, field, item) => {
-    updatePlate(index, (plate) => {
-      const list = plate[field];
-      let filtered = list;
-      if (item === "White Toast")
-        filtered = list.filter((i) => i !== "Whole Wheat Toast");
-      if (item === "Whole Wheat Toast")
-        filtered = list.filter((i) => i !== "White Toast");
-
-      const next = filtered.includes(item)
-        ? filtered.filter((i) => i !== item)
-        : [...filtered, item];
-      return { ...plate, [field]: next };
-    });
-  };
-
-  const activePlates = plates.slice(0, guestCount);
-  const isOrderReady =
-    isContinental ||
-    activePlates.every(
-      (p) => p.plateType === "Egg" || p.plateType === "Griddle",
-    );
-
-  const handleSubmitOrder = () => {
-    if (!ordering?.open || isSubmitting) return;
-    if (!isContinental) {
-      for (let i = 0; i < activePlates.length; i++) {
-        if (!activePlates[i].plateType) {
-          alert(`Please select Eggs or Griddle Breakfast for Guest ${i + 1}.`);
-          return;
-        }
-      }
-    }
-
-    setIsSubmitting(true);
-    const serviceDate = ordering.serviceDate;
-
-    const roomMapping = {
-      Bissing: 1,
-      Basgall: 2,
-      TeaRose: 3,
-      Tearose: 3,
-      tearose: 3,
-    };
-
-    const builtPlates = activePlates.map((p) => {
-      const itemName =
-        p.plateType === "Egg"
-          ? `Egg Breakfast (${p.eggStyle})`
-          : formatGriddleMain(p);
-      const sidesText = p.sides.length > 0 ? p.sides.join(", ") : "No sides";
-      const bevText =
-        p.beverages.length > 0 ? p.beverages.join(", ") : "No beverages";
-      const details = `Sides: ${sidesText} | Drinks: ${bevText}`;
-      const plateNote = p.notes.trim();
-
-      return {
-        name: itemName,
-        details,
-        plateNote,
-        customization_note: plateNote
-          ? `${itemName} - ${details} [Special Request: ${plateNote}]`
-          : `${itemName} - ${details}`,
-      };
-    });
-
-    const finalItems = isContinental
-      ? [
-          {
-            menu_item_id: 1,
-            quantity: 1,
-            customization_note:
-              "Continental Setup - Guest notified to check dining room and fridge.",
-          },
-        ]
-      : builtPlates.map((item) => ({
-          menu_item_id: 1,
-          quantity: 1,
-          customization_note: item.customization_note,
-        }));
-
-    fetch("https://api-peaufx4prq-uc.a.run.app/api/orders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        room_id: roomMapping[roomName] || 1,
-        service_date: serviceDate,
-        requested_time: requestedTime,
-        guest_count: isContinental ? 1 : guestCount, // Continental is one room-level request, not per guest
-        dietary_notes: "",
-        order_items: finalItems,
-      }),
-    })
-      .then(async (res) => {
-        const data = await res.json();
-        if (data.code === "ORDERING_CLOSED") {
-          serverClock.current = {
-            time: Date.parse(data.ordering.serverNow),
-            at: performance.now(),
-            overrideUntil: data.ordering.overrideUntil,
-          };
-          setOrdering(data.ordering);
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          return data;
-        }
-        if (!res.ok) throw new Error("Server rejected the request.");
-        return data;
-      })
-      .then((data) => {
-        setIsSubmitting(false);
-        if (data.success) {
-          setExistingOrderId(data.order_id || existingOrderId);
-          if (data.order_id)
-            window.localStorage.setItem(
-              `bissing-order-${roomMapping[roomName]}-${serviceDate}`,
-              data.order_id,
-            );
-          setSubmittedOrder({
-            time: requestedTime,
-            items: isContinental ? [] : builtPlates,
-          });
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }
-      })
-      .catch((err) => {
-        setIsSubmitting(false);
-        alert("Error sending order to the kitchen. Please try again.");
-        console.error("Order error:", err);
+  }
+  async function submit() {
+    if (
+      busy ||
+      !open ||
+      !ready ||
+      stage !== "review" ||
+      !time ||
+      (!continental && active.some((p) => !p.plateType))
+    )
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(API + "/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(makeOrder(room, date, time, active)),
+        signal: AbortSignal.timeout(25000),
       });
-  };
-
-  const names = ["Guest one", "Guest two"];
-  const ornament = (
-    <div className="vm-ornament" aria-hidden="true">
-      <svg
-        viewBox="0 0 320 32"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.2"
-      >
-        <path d="M8 16H78C99 16 97 3 86 5C76 7 86 27 112 16C130 8 145 9 160 16C175 9 190 8 208 16C234 27 244 7 234 5C223 3 221 16 242 16H312M50 22H108C128 22 139 20 150 16M270 22H212C192 22 181 20 170 16" />
-        <path d="M160 4L166 16L160 28L154 16Z" />
-        <circle cx="25" cy="16" r="3" />
-        <circle cx="295" cy="16" r="3" />
-      </svg>
-    </div>
-  );
-  const changeScreen = (review) => {
-    setReviewing(review);
-    setFormError("");
-    window.scrollTo({ top: 0, behavior: "instant" });
-  };
-  const choices = (options, selected, change, multiple = false) => (
-    <div className="vm-grid">
-      {options.map((option) => (
-        <button
-          type="button"
-          key={option}
-          aria-pressed={
-            multiple ? selected.includes(option) : selected === option
-          }
-          onClick={() => change(option)}
-          className="vm-tile"
-        >
-          <span
-            aria-hidden="true"
-            className={multiple ? "vm-mark square" : "vm-mark"}
-          >
-            {(multiple ? selected.includes(option) : selected === option)
-              ? "✓"
-              : ""}
-          </span>
-          {option}
-        </button>
-      ))}
-    </div>
-  );
-  const plateSummary = (p) => (
-    <>
-      <p>
-        <strong>
-          {p.plateType === "Egg"
-            ? "Eggs · " + p.eggStyle
-            : formatGriddleMain(p)}
-        </strong>
-      </p>
-      <p>Sides: {p.sides.join(", ") || "None"}</p>
-      <p>Drinks: {p.beverages.join(", ") || "None"}</p>
-      {p.notes && <p>Special request: {p.notes}</p>}
-    </>
-  );
-  if (!isRoomSpecified) return null;
+      const result = await res.json();
+      if (result.code === "ORDERING_CLOSED") {
+        close(result.ordering);
+        window.scrollTo(0, 0);
+        return;
+      }
+      if (!res.ok || !result.success) throw Error();
+      try {
+        if (result.order_id) localStorage.setItem(key, result.order_id);
+      } catch {
+        /* A confirmed order remains valid without storage. */
+      }
+      setExisting(true);
+      go("done");
+    } catch {
+      setError(
+        "We couldn’t confirm your order. Your choices are still here. Check your connection and try again, or speak with your hosts.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const title = confirmed
+    ? "Breakfast confirmed"
+    : !open
+      ? ordering
+        ? "Ordering is closed"
+        : orderingUnavailable
+          ? "Menu temporarily unavailable"
+          : "Checking menu hours…"
+      : !ready
+        ? lookup === "failed"
+          ? "Couldn’t load your order"
+          : "Checking your order…"
+        : step === 0
+          ? "Your table"
+          : step === 1
+            ? count === 1
+              ? "Your breakfast"
+              : "Guest " + (index + 1) + "’s breakfast"
+            : "Review your order";
   return (
-    <div className="vm-page">
-      <div className="vm-shell">
-        <header className="vm-paper vm-brand">
-          <img src="/Bissing-Logo-Lg-300x300.png" alt="Bissing House" />
-          <p className="vm-eyebrow">Bissing House · Hays, Kansas</p>
-          <h1>Breakfast at the House</h1>
-          <p>A lovely start to your morning.</p>
-          {ornament}
-          <p className="vm-hint">{displayRoomName}</p>
-        </header>
-        {submittedOrder || !ordering?.open ? (
-          <main>
-            <section className="vm-paper vm-center">
-              <div className="vm-success bh-confirm-check" aria-hidden="true">
-                {submittedOrder ? "✓" : "☾"}
-              </div>
-              <h2>
-                {submittedOrder
-                  ? "Breakfast Order Confirmed"
-                  : ordering
-                    ? "Breakfast Ordering Is Closed"
-                    : orderingUnavailable
-                      ? "Menu Temporarily Unavailable"
-                      : "Welcome to Bissing House"}
-              </h2>
-              <p className="bh-confirm-lead">
-                {!submittedOrder
-                  ? ordering
-                    ? ORDERING_CLOSED_MESSAGE
-                    : orderingUnavailable
-                      ? "We’re unable to check ordering availability right now. Please try again shortly."
-                      : "Checking breakfast ordering availability…"
-                  : submittedOrder.time === "Continental"
-                    ? "Your continental breakfast request is confirmed. Help yourself in the dining room before 8 AM; chilled items are in the dining room fridge."
-                    : "We’ll have breakfast ready for you at " +
-                      submittedOrder.time.replace(/^0/, "") +
-                      " in the dining room."}
-              </p>
-              {submittedOrder?.items.map((item, i) => (
-                <div className="vm-review-row" key={i}>
-                  <h3>{names[i]}</h3>
-                  <p>{item.name}</p>
-                  <p>{item.details}</p>
-                  {item.plateNote && <p>{item.plateNote}</p>}
-                </div>
-              ))}
-              {submittedOrder && ordering?.open && (
+    <>
+      <Cover room={room} compact={stage !== "table"} />
+      <main>
+        <div className="roomline">
+          <span className="caps">{room.name} Suite</span>
+          {!busy && <a href="/">Change suite</a>}
+        </div>
+        {open && ready && !confirmed && (
+          <ol aria-label="Ordering progress">
+            {["Table", "Menu", "Review"].map((s, i) => (
+              <li
+                key={s}
+                aria-current={step === i ? "step" : undefined}
+                className={step >= i ? "past" : ""}
+              >
+                <span>{step > i ? "✓" : i + 1}</span> {s}
+              </li>
+            ))}
+          </ol>
+        )}
+        <h2 tabIndex="-1" ref={heading}>
+          {title}
+        </h2>
+        {(open || confirmed) && date && (
+          <p className="date">
+            {dateLabel(date)}
+            {step !== 0 && time && " · " + shortTime(time)}
+          </p>
+        )}
+        {!open && !confirmed ? (
+          <div role="status">
+            <p>
+              {ordering
+                ? ORDERING_CLOSED_MESSAGE
+                : orderingUnavailable
+                  ? "We can’t check kitchen hours right now. We’ll keep trying automatically."
+                  : ""}
+            </p>
+            {orderingUnavailable && (
+              <button className="primary" onClick={refresh}>
+                Try again
+              </button>
+            )}
+          </div>
+        ) : !ready ? (
+          <>
+            {lookup === "failed" && (
+              <>
+                <p>
+                  We found a previous order on this device. Please retry before
+                  making changes.
+                </p>
                 <button
-                  className="vm-action"
+                  className="primary"
                   onClick={() => {
-                    setSubmittedOrder(null);
-                    changeScreen(false);
+                    setLookup("loading");
+                    setRetry((n) => n + 1);
                   }}
                 >
-                  Edit My Breakfast Order
+                  Retry lookup
                 </button>
-              )}
-            </section>
-            {submittedOrder && (
-              <section className="vm-paper">
-                <h2>Tomorrow in Hays</h2>
-                <p>
-                  {weather.isError
-                    ? "Weather is temporarily unavailable."
-                    : weather.tempMax !== null
-                      ? weather.desc + " · High " + weather.tempMax + "°F"
-                      : "Checking the forecast…"}
-                </p>
-                <a
-                  href="https://www.visithays.com/"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Explore Hays
-                </a>
-              </section>
+              </>
             )}
-          </main>
-        ) : (
-          <main>
-            <ol className="vm-steps" aria-label="Breakfast steps">
-              {["Your table", "Your breakfast", "Review"].map((step, i) => (
-                <li
-                  key={step}
-                  aria-current={
-                    i === (!guestCountChosen ? 0 : reviewing ? 2 : 1)
-                      ? "step"
-                      : undefined
+          </>
+        ) : stage === "table" ? (
+          <>
+            <Options
+              title="How many guests?"
+              list={["1 guest", "2 guests"]}
+              value={count === 1 ? "1 guest" : "2 guests"}
+              change={(v) => setCount(parseInt(v, 10))}
+            />
+            <fieldset>
+              <legend>
+                Serving time <small>AM · Hays time</small>
+              </legend>
+              <div className="times">
+                {TIME_SLOTS.slice(0, -1).map((t) => (
+                  <button
+                    key={t}
+                    aria-pressed={time === t}
+                    onClick={() => {
+                      setTime(t);
+                      setError("");
+                    }}
+                  >
+                    {shortTime(t).replace(" AM", "")}
+                  </button>
+                ))}
+              </div>
+              <button
+                className="early"
+                aria-pressed={continental}
+                onClick={() => {
+                  setTime("Continental");
+                  setError("");
+                }}
+              >
+                Continental · Before 8 AM
+              </button>
+            </fieldset>
+            {continental ? (
+              <p>{continentalInfo} One request covers your suite.</p>
+            ) : (
+              <p className="hint">
+                Cooked to order in the morning. Join us in the dining room or
+                enjoy the porch, weather permitting.
+              </p>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <button
+              className="primary"
+              onClick={() =>
+                time
+                  ? go(continental ? "review" : "first")
+                  : setError("Choose a serving time or continental breakfast.")
+              }
+            >
+              {continental ? "Review breakfast" : "Choose breakfast"} →
+            </button>
+            <p className="lore">
+              Hays lore tells of an “Apostle” clock carved by Justus Bissing
+              Jr., the carpenter who built this house.
+            </p>
+          </>
+        ) : step === 1 && !confirmed ? (
+          <>
+            <Plate
+              key={index}
+              room={room}
+              p={plates[index]}
+              update={update}
+              copy={
+                index === 1
+                  ? () =>
+                      update({
+                        ...plates[0],
+                        plateNumber: 2,
+                        notes: plates[1].notes,
+                      })
+                  : null
+              }
+            />
+            {error && <p role="alert">{error}</p>}
+            <div className="actions">
+              <button
+                className="link"
+                onClick={() => go(index ? "first" : "table")}
+              >
+                ← Back
+              </button>
+              <button
+                className="primary"
+                onClick={() => {
+                  if (!plates[index].plateType) {
+                    setError(
+                      "Please choose a main for guest " + (index + 1) + ".",
+                    );
+                    return;
                   }
-                >
-                  {step}
-                </li>
-              ))}
-            </ol>
-            {!guestCountChosen ? (
-              <section className="vm-paper">
-                <p className="vm-eyebrow">Your table</p>
-                <h2>How many people are staying in your room?</h2>
-                <p className="vm-hint">
-                  Choose the number of guests to see the menu.
-                </p>
-                <div className="vm-grid">
-                  {[1, 2].map((count) => (
-                    <button
-                      className="vm-tile"
-                      key={count}
-                      aria-label={count + (count === 1 ? " person" : " people")}
-                      onClick={() => {
-                        setGuestCount(count);
-                        setGuestCountChosen(true);
-                        changeScreen(false);
-                      }}
-                    >
-                      {count} {count === 1 ? "guest" : "guests"}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            ) : reviewing ? (
-              <section className="vm-paper">
-                <button className="vm-back" onClick={() => changeScreen(false)}>
-                  ← Back to your choices
-                </button>
-                <p className="vm-eyebrow">Review your breakfast</p>
-                <h2>Your morning, together</h2>
-                <p>
-                  <strong>{requestedTime.replace(/^0/, "")}</strong>
-                </p>
-                {isContinental ? (
-                  <p>
-                    Continental breakfast — one request for your room. Help
-                    yourself before 8 AM; chilled items are in the dining room
-                    fridge.
-                  </p>
-                ) : (
-                  activePlates.map((p, i) => (
-                    <div className="vm-review-row" key={p.plateNumber}>
-                      <h3>{names[i]}</h3>
-                      {plateSummary(p)}
-                    </div>
-                  ))
+                  go(index + 1 < count ? "second" : "review");
+                }}
+              >
+                {index + 1 < count ? "Guest 2" : "Review breakfast"} →
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {confirmed && (
+              <p role="status">
+                Your order is with the kitchen.{" "}
+                {continental ? "" : "We’ll see you in the dining room!"}
+              </p>
+            )}
+            {continental ? (
+              <p>{continentalInfo}</p>
+            ) : (
+              active.map((p, i) => (
+                <section className="ticket" key={i}>
+                  <div className="roomline">
+                    <h3>Guest {i + 1}</h3>
+                    {!confirmed && (
+                      <button
+                        className="link"
+                        disabled={busy}
+                        onClick={() => go(i ? "second" : "first")}
+                      >
+                        Edit guest {i + 1}
+                      </button>
+                    )}
+                  </div>
+                  <strong>
+                    {p.plateType === "Egg"
+                      ? "Eggs · " + p.eggStyle
+                      : formatGriddleMain(p)}
+                  </strong>
+                  <p>{p.sides.join(", ") || "No sides"}</p>
+                  <p>{p.beverages.join(", ") || "No drinks"}</p>
+                  {p.notes.trim() && (
+                    <p className="note">Request · {p.notes.trim()}</p>
+                  )}
+                </section>
+              ))
+            )}
+            {confirmed ? (
+              <>
+                {open && (
+                  <button className="primary" onClick={() => go("table")}>
+                    Edit my breakfast
+                  </button>
                 )}
-                <button
-                  className="vm-action"
-                  disabled={isSubmitting}
-                  onClick={handleSubmitOrder}
-                >
-                  {isSubmitting
-                    ? "Sending Order to Kitchen..."
-                    : isContinental
-                      ? "Submit Continental Breakfast Request"
-                      : "Submit Breakfast Order"}
-                </button>
-                <p className="vm-hint">
-                  {existingOrderId
-                    ? "Submitting replaces your previous breakfast order."
-                    : "Send your choices to the kitchen when everything looks right."}
-                </p>
-              </section>
+                <Forecast date={date} />
+              </>
             ) : (
               <>
                 <button
-                  className="vm-back"
-                  onClick={() => setGuestCountChosen(false)}
+                  className="link"
+                  disabled={busy}
+                  onClick={() => go("table")}
                 >
-                  ← Change guest count
+                  ← Change time or guests
                 </button>
-                <h2>What sounds good?</h2>
-                <p className="vm-hint">Choose a breakfast for each of you.</p>
-                <section className="vm-paper">
-                  <p className="vm-eyebrow">At your leisure</p>
-                  <h2>
-                    <label htmlFor="breakfast-serving-time">
-                      When would you like breakfast?
-                    </label>
-                  </h2>
-                  <select
-                    id="breakfast-serving-time"
-                    value={requestedTime}
-                    onChange={(e) =>
-                      setTimeIndex(TIME_SLOTS.indexOf(e.target.value))
-                    }
-                  >
-                    {TIME_SLOTS.map((time) => (
-                      <option key={time} value={time}>
-                        {time === "Continental"
-                          ? "Continental — before 8 AM"
-                          : time.replace(/^0/, "")}
-                      </option>
-                    ))}
-                  </select>
-                  <p>
-                    {isContinental
-                      ? "Help yourself to continental breakfast in the dining room before 8 AM. Chilled items are in the dining room fridge."
-                      : "Join us in the dining room. Weather permitting, enjoy the porch, or settle into the parlor. TV trays are available in both areas."}
-                  </p>
-                  <p className="vm-hint">{ordering?.overrideUntil ? "Extended ordering hours are available." : "Orders accepted until 11 p.m."}</p>
-                </section>
-                {!isContinental && (
-                  <>
-                    {guestCount === 2 && (
-                      <nav className="vm-grid" aria-label="Guest shortcuts">
-                        {names.map((name, i) => (
-                          <a
-                            className="vm-tile"
-                            href={"#guest-" + i}
-                            key={name}
-                          >
-                            {name} ↓
-                          </a>
-                        ))}
-                      </nav>
-                    )}
-                    {activePlates.map((plate, i) => (
-                      <section
-                        className="vm-paper"
-                        id={"guest-" + i}
-                        key={plate.plateNumber}
-                      >
-                        <div className="vm-guest-title">
-                          <span className="vm-number" aria-hidden="true">
-                            {i + 1}
-                          </span>
-                          <h2>{names[i]}</h2>
-                        </div>
-                        <fieldset>
-                          <legend>Main course</legend>
-                          {choices(
-                            ["Eggs", "Griddle Breakfast"],
-                            plate.plateType === "Egg"
-                              ? "Eggs"
-                              : plate.plateType === "Griddle"
-                                ? "Griddle Breakfast"
-                                : "",
-                            (v) =>
-                              updatePlate(i, (p) => ({
-                                ...p,
-                                plateType: v === "Eggs" ? "Egg" : "Griddle",
-                              })),
-                          )}
-                        </fieldset>
-                        {plate.plateType === "Egg" && (
-                          <fieldset>
-                            <legend>Egg preparation</legend>
-                            {choices(eggStyles, plate.eggStyle, (v) =>
-                              updatePlate(i, (p) => ({ ...p, eggStyle: v })),
-                            )}
-                          </fieldset>
-                        )}
-                        {plate.plateType === "Griddle" && (
-                          <>
-                            <fieldset>
-                              <legend>From the griddle</legend>
-                              {choices(griddleTypes, plate.griddleType, (v) =>
-                                updatePlate(i, (p) => ({
-                                  ...p,
-                                  griddleType: v,
-                                })),
-                              )}
-                            </fieldset>
-                            <fieldset>
-                              <legend>Spread</legend>
-                              {choices(
-                                griddleFlavors,
-                                plate.griddleFlavor,
-                                (v) =>
-                                  updatePlate(i, (p) => ({
-                                    ...p,
-                                    griddleFlavor: v,
-                                  })),
-                              )}
-                            </fieldset>
-                            <fieldset>
-                              <legend>Fruit toppings · optional</legend>
-                              {choices(
-                                griddleToppings,
-                                plate.griddleToppings,
-                                (v) =>
-                                  togglePlateArrayItem(i, "griddleToppings", v),
-                                true,
-                              )}
-                            </fieldset>
-                          </>
-                        )}
-                        <fieldset>
-                          <legend>Sides · optional</legend>
-                          {choices(
-                            sideOptions,
-                            plate.sides,
-                            (v) => togglePlateArrayItem(i, "sides", v),
-                            true,
-                          )}
-                        </fieldset>
-                        <fieldset>
-                          <legend>Drinks · optional</legend>
-                          {choices(
-                            bevOptions,
-                            plate.beverages,
-                            (v) => togglePlateArrayItem(i, "beverages", v),
-                            true,
-                          )}
-                        </fieldset>
-                        <label className="vm-notes">
-                          Special requests / dietary notes
-                          <input
-                            value={plate.notes}
-                            onChange={(e) =>
-                              updatePlate(i, (p) => ({
-                                ...p,
-                                notes: e.target.value,
-                              }))
-                            }
-                            placeholder="Allergies or dietary restrictions…"
-                          />
-                        </label>
-                      </section>
-                    ))}
-                  </>
-                )}
-                {formError && (
-                  <p role="alert" className="vm-error">
-                    {formError}
-                  </p>
-                )}
-                <button
-                  className="vm-action"
-                  disabled={!orderLookupDone}
-                  onClick={() => {
-                    if (!isOrderReady) {
-                      setFormError(
-                        "Please choose a main course for " +
-                          activePlates
-                            .map((p, i) => (!p.plateType ? names[i] : null))
-                            .filter(Boolean)
-                            .join(" and ") +
-                          ".",
-                      );
-                      return;
-                    }
-                    changeScreen(true);
-                  }}
-                >
-                  Review breakfast
-                </button>
-                <p className="vm-hint">
-                  Consuming raw or undercooked meats, poultry, or eggs may
-                  increase your risk of foodborne illness.
+                <p className="hint">
+                  Sending this order replaces any earlier breakfast order for
+                  the {room.name} Suite on {dateLabel(date)}.
                 </p>
+                {error && <p role="alert">{error}</p>}
+                <button className="primary" disabled={busy} onClick={submit}>
+                  {busy
+                    ? "Sending…"
+                    : existing
+                      ? "Update breakfast order"
+                      : "Send to kitchen"}
+                </button>
               </>
             )}
-          </main>
+          </>
         )}
-        <footer className="vm-center">
-          {ornament}
-        </footer>
-      </div>
-    </div>
+      </main>
+    </>
   );
 }
