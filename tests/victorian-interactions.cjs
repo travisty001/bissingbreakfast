@@ -88,6 +88,17 @@ const assert = require("node:assert/strict");
     assert.equal(await page.getByText("Change suite").count(), 0);
     assert.equal(await page.locator('a[href*="room="]').count(), 0);
     await visible("Your table");
+    assert.equal(
+      await page.getByText(/Hays lore|An inn remembered/).count(),
+      0,
+    );
+    await click("9:15");
+    await click("Welcome guide");
+    await visible("Make yourself at home");
+    assert.equal(page.url(), origin + "/guide/?room=TeaRose");
+    await fit();
+    await click("Around Hays");
+    await visible("A walk on The Bricks");
     await click("House stories");
     await visible("An inn remembered");
     await click(/Next story/);
@@ -97,11 +108,11 @@ const assert = require("node:assert/strict");
     for (let i = 0; i < 19; i++) {
       const title = await page.locator("#storyTitle").innerText();
       titles.add(title);
-      const source = await page.locator("dialog .source").getAttribute("href");
+      const source = await page.locator(".reader .source").getAttribute("href");
       assert.ok(source.startsWith("https://"));
       if (
         /Basgall edition/i.test(
-          await page.locator("dialog .caps").textContent(),
+          await page.locator(".reader .caps").textContent(),
         )
       ) {
         editionCount++;
@@ -109,7 +120,7 @@ const assert = require("node:assert/strict");
       }
       assert.ok(
         await page
-          .locator("dialog")
+          .locator(".reader")
           .evaluate((d) => d.scrollWidth <= d.clientWidth),
       );
       await click(/Next story/);
@@ -117,7 +128,15 @@ const assert = require("node:assert/strict");
     assert.equal(titles.size, 19);
     assert.equal(editionCount, 12);
     await visible("Keeping time");
-    await page.keyboard.press("Escape");
+    await click(/Breakfast · Tea Rose Suite/);
+    await visible("Your table");
+    assert.equal(await button("9:15").getAttribute("aria-pressed"), "true");
+    await page.goto(origin + "/guide/");
+    await visible("Make yourself at home");
+    assert.equal(await button(/Breakfast ·/).count(), 0);
+    await page.goto(origin + "/guide/?room=Basgall&room=Bissing");
+    await visible("Make yourself at home");
+    assert.equal(await button(/Breakfast ·/).count(), 0);
     await page.goto(origin + "/Basgall");
     await visible("Your table");
     await fit();
